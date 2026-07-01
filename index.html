@@ -771,6 +771,7 @@
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
 
+<script src="posts-data.js"></script>
 <script>
 // ===== CHECKLISTS BY PLATFORM =====
 const CHECKLISTS = {
@@ -940,6 +941,20 @@ const CHECKLISTS = {
 
 // ===== STATE =====
 let posts = JSON.parse(localStorage.getItem('cp_posts') || '[]');
+
+// ===== SEED: importa conteúdos aprovados (posts-data.js) sem duplicar =====
+// Só adiciona IDs novos — progresso de checklist e edições locais são preservados.
+let seededCount = 0;
+if (typeof SEED_POSTS !== 'undefined') {
+  const existingIds = new Set(posts.map(p => p.id));
+  SEED_POSTS.forEach(sp => {
+    if (!existingIds.has(sp.id)) {
+      posts.push(JSON.parse(JSON.stringify(sp)));
+      seededCount++;
+    }
+  });
+  if (seededCount > 0) localStorage.setItem('cp_posts', JSON.stringify(posts));
+}
 let currentFilter = 'all';
 let currentYear, currentMonth;
 let selectedDate = null;
@@ -957,6 +972,7 @@ function init() {
   renderPosts();
   bindEvents();
   registerSW();
+  if (seededCount > 0) showToast(`📥 ${seededCount} conteúdos aprovados importados!`);
 }
 
 // ===== SAVE =====

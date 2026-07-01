@@ -1,7 +1,8 @@
-const CACHE = 'conteudo-plus-v1';
+const CACHE = 'conteudo-plus-v2';
 const ASSETS = [
   './',
   './index.html',
+  './posts-data.js',
   './manifest.json',
   './icon-192.svg',
   './icon-512.svg',
