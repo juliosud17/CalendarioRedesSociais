@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f0f1a">
+  <meta name="description" content="Calendário de Conteúdo - Gerencie sua produção para todas as redes sociais">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Conteúdo+">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+  <title>Conteúdo+ | Calendário de Produção</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== TOKENS ===== */
+    :root {
+      --bg:        #0b0b15;
+      --surface:   #13131f;
+      --card:      #1a1a2e;
+      --border:    #2a2a45;
+      --text:      #e8e8f0;
+      --muted:     #7070a0;
+      --accent:    #7c5cfc;
+      --accent2:   #fc5c8a;
+      --accent3:   #5cfcce;
+      --yt:        #ff3030;
+      --ig:        #e1306c;
+      --tk:        #69c9d0;
+      --fb:        #4267b2;
+      --done:      #3cfca0;
+      --warn:      #fcb83c;
+      --font-head: 'Space Grotesk', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+      --r:         12px;
+      --r-sm:      8px;
+      --sh:        0 4px 24px rgba(0,0,0,.4);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-head);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ===== LAYOUT ===== */
+    .app { display: flex; flex-direction: column; height: 100dvh; }
+
+    /* ===== TOPBAR ===== */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      white-space: nowrap;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--r-sm);
+      padding: 8px 16px;
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform .15s, opacity .15s;
+    }
+    .btn-add:hover { opacity: .85; transform: translateY(-1px); }
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .month-nav button {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .15s;
+    }
+    .month-nav button:hover { background: var(--border); }
+    #month-label { min-width: 140px; text-align: center; }
+
+    /* ===== MAIN ===== */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ===== STATS BAR ===== */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-card .num {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .stat-card.total .num { color: var(--accent); }
+    .stat-card.done .num  { color: var(--done); }
+    .stat-card.prog .num  { color: var(--warn); }
+    .stat-card.pend .num  { color: var(--muted); }
+
+    /* ===== FILTERS ===== */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .filter-btn:hover { color: var(--text); border-color: var(--accent); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filter-btn.yt.active { background: var(--yt); border-color: var(--yt); }
+    .filter-btn.ig.active { background: var(--ig); border-color: var(--ig); }
+    .filter-btn.tk.active { background: var(--tk); border-color: var(--tk); color: #000; }
+    .filter-btn.fb.active { background: var(--fb); border-color: var(--fb); }
+
+    /* ===== CALENDAR ===== */
+    .calendar-grid {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+    .cal-header {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-header-day {
+      padding: 10px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .cal-body {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+    .cal-day {
+      min-height: 90px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      cursor: pointer;
+      transition: background .12s;
+      position: relative;
+    }
+    .cal-day:nth-child(7n) { border-right: none; }
+    .cal-day:hover { background: rgba(124,92,252,.08); }
+    .cal-day.today { background: rgba(124,92,252,.12); }
+    .cal-day.today .day-num { color: var(--accent); font-weight: 700; }
+    .cal-day.other-month { opacity: .3; }
+    .cal-day.selected { background: rgba(124,92,252,.18); }
+    .day-num {
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .day-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .day-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .day-dot.yt  { background: var(--yt); }
+    .day-dot.ig  { background: var(--ig); }
+    .day-dot.tk  { background: var(--tk); }
+    .day-dot.fb  { background: var(--fb); }
+    .day-dot.all { background: var(--accent); }
+    .day-count {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+
+    /* ===== POSTS LIST ===== */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 12px;
+    }
+    .posts-list { display: flex; flex-direction: column; gap: 12px; }
+    .post-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      transition: transform .15s, box-shadow .15s;
+      cursor: pointer;
+    }
+    .post-card:hover { transform: translateY(-2px); box-shadow: var(--sh); }
+    .post-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .platform-badge {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .platform-badge.yt { background: rgba(255,48,48,.15); }
+    .platform-badge.ig { background: rgba(225,48,108,.15); }
+    .platform-badge.tk { background: rgba(105,201,208,.15); }
+    .platform-badge.fb { background: rgba(66,103,178,.15); }
+    .platform-badge.all { background: rgba(124,92,252,.15); }
+    .post-info { flex: 1; min-width: 0; }
+    .post-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .post-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .status-pill {
+      font-size: 10px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      padding: 3px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .status-pill.ideia     { background: rgba(112,112,160,.2); color: var(--muted); }
+    .status-pill.producao  { background: rgba(252,184,60,.15); color: var(--warn); }
+    .status-pill.revisao   { background: rgba(124,92,252,.15); color: var(--accent); }
+    .status-pill.agendado  { background: rgba(92,252,206,.15); color: var(--accent3); }
+    .status-pill.publicado { background: rgba(60,252,160,.15); color: var(--done); }
+
+    .post-progress {
+      padding: 10px 16px;
+    }
+    .progress-bar-wrap {
+      background: var(--surface);
+      border-radius: 4px;
+      height: 4px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .4s cubic-bezier(.4,0,.2,1);
+    }
+    .progress-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r) var(--r) 0 0;
+      width: 100%;
+      max-width: 600px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      transform: translateY(30px);
+      transition: transform .25s cubic-bezier(.4,0,.2,1);
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 12px auto 20px;
+    }
+    .modal-body { padding: 0 20px 24px; }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    /* Form */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 6px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+      font-family: var(--font-head);
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--accent);
+    }
+    .form-select { appearance: none; cursor: pointer; }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .platform-select {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .plat-opt {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .plat-opt span { display: block; font-size: 9px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+    .plat-opt.sel-yt  { border-color: var(--yt);  background: rgba(255,48,48,.1); }
+    .plat-opt.sel-ig  { border-color: var(--ig);  background: rgba(225,48,108,.1); }
+    .plat-opt.sel-tk  { border-color: var(--tk);  background: rgba(105,201,208,.1); }
+    .plat-opt.sel-fb  { border-color: var(--fb);  background: rgba(66,103,178,.1); }
+    .plat-opt.sel-all { border-color: var(--accent); background: rgba(124,92,252,.1); }
+
+    /* ===== CHECKLIST SECTION ===== */
+    .checklist-wrapper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+    .checklist-phase {
+      border-bottom: 1px solid var(--border);
+    }
+    .checklist-phase:last-child { border-bottom: none; }
+    .phase-header {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      background: var(--surface);
+      user-select: none;
+    }
+    .phase-icon { font-size: 16px; }
+    .phase-label { font-size: 13px; font-weight: 600; flex: 1; }
+    .phase-count {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+    .phase-chevron { font-size: 12px; color: var(--muted); transition: transform .2s; }
+    .checklist-phase.open .phase-chevron { transform: rotate(90deg); }
+    .phase-items { display: none; padding: 8px 0; }
+    .checklist-phase.open .phase-items { display: block; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background .1s;
+    }
+    .check-item:hover { background: rgba(124,92,252,.05); }
+    .check-item input[type=checkbox] { display: none; }
+    .check-box {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .check-item.checked .check-box {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .check-item.checked .check-box::after {
+      content: '✓';
+      font-size: 11px;
+      color: #fff;
+      font-weight: 700;
+    }
+    .check-text {
+      flex: 1;
+      font-size: 13px;
+      line-height: 1.4;
+      transition: color .15s;
+    }
+    .check-item.checked .check-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* ===== DETAIL MODAL ===== */
+    .detail-tabs {
+      display: flex;
+      gap: 2px;
+      background: var(--card);
+      border-radius: var(--r-sm);
+      padding: 3px;
+      margin-bottom: 20px;
+    }
+    .detail-tab {
+      flex: 1;
+      padding: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all .15s;
+    }
+    .detail-tab.active { background: var(--accent); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ===== MODAL ACTIONS ===== */
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: var(--r-sm);
+      font-family: var(--font-head);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity .15s, transform .12s;
+    }
+    .btn:hover { opacity: .85; transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(255,80,80,.15); color: #ff6060; border: 1px solid rgba(255,80,80,.3); }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state .text { font-size: 14px; }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 500;
+      opacity: 0;
+      transition: all .3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .topbar { padding: 12px 14px; }
+      .main { padding: 14px; }
+      .cal-day { min-height: 60px; padding: 5px; }
+      .day-num { font-size: 11px; }
+      .day-dot { width: 6px; height: 6px; }
+      .logo { font-size: 15px; }
+    }
+    @media (max-width: 380px) {
+      .platform-select { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="logo">CONTEÚDO+</div>
+    <div class="topbar-right">
+      <div class="month-nav">
+        <button id="prev-month">‹</button>
+        <span id="month-label"></span>
+        <button id="next-month">›</button>
+      </div>
+      <button class="btn-add" id="btn-new">
+        <span>＋</span> Novo
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat-card total">
+        <div class="num" id="stat-total">0</div>
+        <div class="label">Total</div>
+      </div>
+      <div class="stat-card done">
+        <div class="num" id="stat-pub">0</div>
+        <div class="label">Publicados</div>
+      </div>
+      <div class="stat-card prog">
+        <div class="num" id="stat-prod">0</div>
+        <div class="label">Em Produção</div>
+      </div>
+      <div class="stat-card pend">
+        <div class="num" id="stat-ideia">0</div>
+        <div class="label">Ideias</div>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">Todos</button>
+      <button class="filter-btn yt" data-filter="yt">▶ YouTube</button>
+      <button class="filter-btn ig" data-filter="ig">◎ Instagram</button>
+      <button class="filter-btn tk" data-filter="tk">♪ TikTok</button>
+      <button class="filter-btn fb" data-filter="fb">ƒ Facebook</button>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="calendar-grid">
+      <div class="cal-header">
+        <div class="cal-header-day">Dom</div>
+        <div class="cal-header-day">Seg</div>
+        <div class="cal-header-day">Ter</div>
+        <div class="cal-header-day">Qua</div>
+        <div class="cal-header-day">Qui</div>
+        <div class="cal-header-day">Sex</div>
+        <div class="cal-header-day">Sáb</div>
+      </div>
+      <div class="cal-body" id="cal-body"></div>
+    </div>
+
+    <!-- POSTS LIST -->
+    <div id="posts-section">
+      <div class="section-title" id="posts-section-title">Todos os conteúdos</div>
+      <div class="posts-list" id="posts-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- NEW/EDIT MODAL -->
+<div class="modal-overlay" id="modal-new">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <div class="modal-title" id="modal-new-title">Novo Conteúdo</div>
+
+      <div class="form-group">
+        <label class="form-label">Plataforma</label>
+        <div class="platform-select">
+          <div class="plat-opt" data-plat="yt">▶<span>YouTube</span></div>
+          <div class="plat-opt" data-plat="ig">◎<span>Instagram</span></div>
+          <div class="plat-opt" data-plat="tk">♪<span>TikTok</span></div>
+          <div class="plat-opt" data-plat="fb">ƒ<span>Facebook</span></div>
+          <div class="plat-opt" data-plat="all">✦<span>Todas</span></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Título do Conteúdo</label>
+        <input type="text" class="form-input" id="f-title" placeholder="Ex: Vídeo sobre produtividade">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Data de Publicação</label>
+        <input type="date" class="form-input" id="f-date">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="f-status">
+          <option value="ideia">💡 Ideia</option>
+          <option value="producao">⚙️ Em produção</option>
+          <option value="revisao">👁 Em revisão</option>
+          <option value="agendado">📅 Agendado</option>
+          <option value="publicado">✅ Publicado</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Observações</label>
+        <textarea class="form-textarea" id="f-notes" placeholder="Notas, links, referências..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btn-cancel-new">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-new">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <div class="modal-title" id="detail-title"></div>
+
+      <div class="detail-tabs">
+        <div class="detail-tab active" data-tab="checklist">✅ Checklist</div>
+        <div class="detail-tab" data-tab="info">📋 Detalhes</div>
+      </div>
+
+      <!-- CHECKLIST TAB -->
+      <div class="tab-panel active" id="tab-checklist"></div>
+
+      <!-- INFO TAB -->
+      <div class="tab-panel" id="tab-info">
+        <div class="form-group">
+          <label class="form-label">Título</label>
+          <input type="text" class="form-input" id="d-title">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data</label>
+          <input type="date" class="form-input" id="d-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="d-status">
+            <option value="ideia">💡 Ideia</option>
+            <option value="producao">⚙️ Em produção</option>
+            <option value="revisao">👁 Em revisão</option>
+            <option value="agendado">📅 Agendado</option>
+            <option value="publicado">✅ Publicado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Observações</label>
+          <textarea class="form-textarea" id="d-notes"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="btn-delete">Excluir</button>
+        <button class="btn btn-ghost" id="btn-cancel-detail">Fechar</button>
+        <button class="btn btn-primary" id="btn-save-detail">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CHECKLISTS BY PLATFORM =====
+const CHECKLISTS = {
+  global: [
+    {
+      phase: '💡 Ideia & Planejamento',
+      items: [
+        'Definir tema/assunto central do conteúdo',
+        'Pesquisar tendências e concorrentes',
+        'Definir objetivo (educar, entreter, vender, engajar)',
+        'Identificar público-alvo',
+        'Criar título provisório',
+        'Adicionar ao calendário com data-alvo',
+      ]
+    },
+    {
+      phase: '✍️ Roteiro & Estrutura',
+      items: [
+        'Escrever roteiro ou outline do conteúdo',
+        'Definir gancho (hook) de abertura',
+        'Estruturar CTA (call-to-action)',
+        'Revisar ortografia e clareza',
+        'Aprovar roteiro com equipe/cliente (se houver)',
+      ]
+    },
+    {
+      phase: '🎬 Produção',
+      items: [
+        'Gravar/produzir o conteúdo principal',
+        'Capturar imagens ou material de apoio',
+        'Garantir boa qualidade de áudio',
+        'Garantir boa iluminação/qualidade visual',
+        'Fazer backup do arquivo original',
+      ]
+    },
+    {
+      phase: '✂️ Edição & Pós-produção',
+      items: [
+        'Editar cortes e ritmo do vídeo/post',
+        'Adicionar trilha sonora (se necessário)',
+        'Inserir legendas ou texto em tela',
+        'Adicionar efeitos, transições ou animações',
+        'Exportar em formato e qualidade adequados',
+        'Revisar edição final antes de subir',
+      ]
+    },
+    {
+      phase: '📝 Copy & Texto',
+      items: [
+        'Escrever título definitivo otimizado',
+        'Escrever descrição/legenda completa',
+        'Adicionar hashtags relevantes',
+        'Incluir menções ou parcerias',
+        'Inserir links na bio/descrição (se aplicável)',
+      ]
+    },
+    {
+      phase: '🎨 Arte & Thumbnail',
+      items: [
+        'Criar thumbnail ou arte de capa',
+        'Seguir identidade visual do canal/perfil',
+        'Testar leitura em miniatura pequena',
+        'Exportar nas dimensões corretas por plataforma',
+      ]
+    },
+    {
+      phase: '🚀 Publicação',
+      items: [
+        'Fazer upload ou agendar nas plataformas',
+        'Configurar privacidade e visibilidade',
+        'Adicionar categorias e tags',
+        'Ativar monetização (se disponível)',
+        'Confirmar que o conteúdo publicou corretamente',
+      ]
+    },
+    {
+      phase: '📣 Divulgação',
+      items: [
+        'Compartilhar nos stories/outros perfis',
+        'Enviar para lista de e-mail (se houver)',
+        'Compartilhar em grupos ou comunidades',
+        'Avisar parceiros ou colabs para engajar',
+        'Fazer post de divulgação no feed',
+      ]
+    },
+    {
+      phase: '📊 Análise de Resultados',
+      items: [
+        'Verificar métricas após 24h',
+        'Checar métricas após 7 dias',
+        'Registrar o que funcionou ou não',
+        'Comparar com conteúdos anteriores',
+        'Documentar aprendizados para o próximo conteúdo',
+      ]
+    },
+  ],
+  yt: [
+    {
+      phase: '🔴 YouTube Específico',
+      items: [
+        'Pesquisar palavras-chave no YouTube Studio',
+        'Otimizar título com keyword principal (até 60 chars)',
+        'Escrever descrição com keywords nas primeiras linhas',
+        'Adicionar cards e telas finais (end screen)',
+        'Criar playlist ou adicionar a existente',
+        'Ativar capítulos no vídeo (timestamps na descrição)',
+        'Configurar subtítulos automáticos e revisar',
+        'Checar monetização (anúncios) ativada',
+        'Adicionar um pino nos comentários com CTA',
+        'Verificar thumbnail no mobile antes de publicar',
+      ]
+    }
+  ],
+  ig: [
+    {
+      phase: '📸 Instagram Específico',
+      items: [
+        'Definir formato: Feed, Reels, Stories ou Carrossel',
+        'Adequar proporção: 1:1, 4:5 ou 9:16',
+        'Escrever legenda com gancho nas primeiras linhas',
+        'Adicionar até 30 hashtags relevantes',
+        'Marcar localização (se relevante)',
+        'Marcar perfis de parceiros na imagem',
+        'Compartilhar nos Stories após publicar',
+        'Adicionar link na bio (Linktree ou link direto)',
+        'Responder comentários nas primeiras 1-2 horas',
+        'Verificar acessibilidade (alt text na imagem)',
+      ]
+    }
+  ],
+  tk: [
+    {
+      phase: '🎵 TikTok Específico',
+      items: [
+        'Hook nos primeiros 3 segundos é essencial',
+        'Usar trending sounds ou músicas populares',
+        'Adicionar texto na tela (legenda on-screen)',
+        'Usar 3-5 hashtags relevantes + 1-2 trending',
+        'Duração ideal: 15s a 60s para maior alcance',
+        'Adicionar stickers interativos (Q&A, enquete)',
+        'Publicar nos horários de pico do seu nicho',
+        'Responder comentários com novos vídeos',
+        'Verificar se música tem direitos autorais livres',
+        'Checar se o conteúdo está nos 9:16 correto',
+      ]
+    }
+  ],
+  fb: [
+    {
+      phase: '🔵 Facebook Específico',
+      items: [
+        'Definir formato: Feed, Reels, Stories ou Grupo',
+        'Configurar audiência (público, restrições de idade)',
+        'Escrever texto de abertura cativante (primeiras linhas)',
+        'Adicionar link ou CTA claro na publicação',
+        'Boostar publicação com investimento (se previsto)',
+        'Compartilhar na página e no perfil pessoal',
+        'Postar também em grupos relevantes',
+        'Verificar pré-visualização do link/OG image',
+        'Agendar com Meta Business Suite',
+        'Monitorar comentários e interações iniciais',
+      ]
+    }
+  ],
+  all: []
+};
+
+// ===== STATE =====
+let posts = JSON.parse(localStorage.getItem('cp_posts') || '[]');
+let currentFilter = 'all';
+let currentYear, currentMonth;
+let selectedDate = null;
+let editingId = null;
+let selectedPlatform = null;
+
+// ===== INIT =====
+const now = new Date();
+currentYear = now.getFullYear();
+currentMonth = now.getMonth();
+
+function init() {
+  renderCalendar();
+  renderStats();
+  renderPosts();
+  bindEvents();
+  registerSW();
+}
+
+// ===== SAVE =====
+function save() {
+  localStorage.setItem('cp_posts', JSON.stringify(posts));
+}
+
+// ===== CALENDAR =====
+function renderCalendar() {
+  const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  document.getElementById('month-label').textContent = `${months[currentMonth]} ${currentYear}`;
+
+  const first = new Date(currentYear, currentMonth, 1).getDay();
+  const days = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const prevDays = new Date(currentYear, currentMonth, 0).getDate();
+
+  const body = document.getElementById('cal-body');
+  body.innerHTML = '';
+
+  const today = new Date();
+  const todayStr = dateStr(today);
+
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push({ day: prevDays - first + 1 + i, other: true });
+  for (let i = 1; i <= days; i++) cells.push({ day: i, other: false });
+  while (cells.length % 7 !== 0) cells.push({ day: cells.length - days - first + 1, other: true });
+
+  cells.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'cal-day' + (c.other ? ' other-month' : '');
+    const dStr = c.other ? '' : `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(c.day).padStart(2,'0')}`;
+    if (dStr === todayStr) d.classList.add('today');
+    if (dStr === selectedDate) d.classList.add('selected');
+
+    const filtered = getFiltered();
+    const dayPosts = filtered.filter(p => p.date === dStr);
+
+    const dots = [...new Set(dayPosts.map(p => p.platform))];
+    const dotHtml = dots.slice(0,6).map(pl => `<div class="day-dot ${pl}"></div>`).join('');
+    const countHtml = dayPosts.length > 0 ? `<span class="day-count">${dayPosts.length}</span>` : '';
+
+    d.innerHTML = `<div class="day-num">${c.day}</div><div class="day-dots">${dotHtml}</div>${countHtml}`;
+
+    if (!c.other) {
+      d.addEventListener('click', () => {
+        selectedDate = dStr;
+        renderCalendar();
+        renderPosts(dStr);
+        document.getElementById('posts-section-title').textContent = `Conteúdos para ${formatDate(dStr)}`;
+      });
+    }
+    body.appendChild(d);
+  });
+}
+
+function dateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatDate(s) {
+  if (!s) return '';
+  const [y,m,d] = s.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+// ===== STATS =====
+function renderStats() {
+  const all = posts;
+  document.getElementById('stat-total').textContent = all.length;
+  document.getElementById('stat-pub').textContent = all.filter(p => p.status === 'publicado').length;
+  document.getElementById('stat-prod').textContent = all.filter(p => p.status === 'producao').length;
+  document.getElementById('stat-ideia').textContent = all.filter(p => p.status === 'ideia').length;
+}
+
+// ===== FILTER =====
+function getFiltered() {
+  if (currentFilter === 'all') return posts;
+  return posts.filter(p => p.platform === currentFilter || p.platform === 'all');
+}
+
+// ===== RENDER POSTS =====
+function renderPosts(dateFilter) {
+  const list = document.getElementById('posts-list');
+  let filtered = getFiltered();
+  if (dateFilter) filtered = filtered.filter(p => p.date === dateFilter);
+
+  // Sort by date
+  filtered = filtered.sort((a,b) => (a.date||'').localeCompare(b.date||''));
+
+  list.innerHTML = '';
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📭</div><div class="text">${dateFilter ? 'Nenhum conteúdo nesta data.' : 'Nenhum conteúdo ainda. Clique em + Novo para começar!'}</div></div>`;
+    return;
+  }
+
+  filtered.forEach(post => {
+    const checks = post.checks || {};
+    const total = getChecklistItems(post.platform).length;
+    const done = Object.values(checks).filter(Boolean).length;
+    const pct = total > 0 ? Math.round((done/total)*100) : 0;
+
+    const platIcon = { yt:'▶', ig:'◎', tk:'♪', fb:'ƒ', all:'✦' }[post.platform] || '✦';
+    const statusClass = post.status;
+    const statusLabel = { ideia:'Ideia', producao:'Em produção', revisao:'Em revisão', agendado:'Agendado', publicado:'Publicado' }[post.status] || post.status;
+
+    const card = document.createElement('div');
+    card.className = 'post-card';
+    card.innerHTML = `
+      <div class="post-header">
+        <div class="platform-badge ${post.platform}">${platIcon}</div>
+        <div class="post-info">
+          <div class="post-title">${post.title || 'Sem título'}</div>
+          <div class="post-meta">${formatDate(post.date) || 'Sem data'} · ${getPlatformName(post.platform)}</div>
+        </div>
+        <span class="status-pill ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="post-progress">
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+        <div class="progress-label">${done}/${total} etapas · ${pct}% completo</div>
+      </div>
+    `;
+    card.addEventListener('click', () => openDetail(post.id));
+    list.appendChild(card);
+  });
+}
+
+function getPlatformName(p) {
+  return { yt:'YouTube', ig:'Instagram', tk:'TikTok', fb:'Facebook', all:'Todas as redes' }[p] || p;
+}
+
+// ===== CHECKLIST =====
+function getChecklistItems(platform) {
+  const phases = [...(CHECKLISTS.global || []), ...(CHECKLISTS[platform] || [])];
+  const items = [];
+  phases.forEach((phase, pi) => {
+    phase.items.forEach((item, ii) => {
+      items.push({ key: `${pi}_${ii}`, label: item, phase: phase.phase });
+    });
+  });
+  return items;
+}
+
+function renderChecklist(post) {
+  const container = document.getElementById('tab-checklist');
+  const phases = [...(CHECKLISTS.global || []), ...(CHECKLISTS[post.platform] || [])];
+  const checks = post.checks || {};
+
+  let html = '<div class="checklist-wrapper">';
+  phases.forEach((phase, pi) => {
+    const total = phase.items.length;
+    const done = phase.items.filter((_, ii) => checks[`${pi}_${ii}`]).length;
+    html += `
+      <div class="checklist-phase open" data-phase="${pi}">
+        <div class="phase-header">
+          <span class="phase-icon">${phase.phase.split(' ')[0]}</span>
+          <span class="phase-label">${phase.phase.split(' ').slice(1).join(' ')}</span>
+          <span class="phase-count">${done}/${total}</span>
+          <span class="phase-chevron">›</span>
+        </div>
+        <div class="phase-items">
+    `;
+    phase.items.forEach((item, ii) => {
+      const key = `${pi}_${ii}`;
+      const checked = checks[key] ? 'checked' : '';
+      html += `
+        <div class="check-item ${checked}" data-key="${key}">
+          <div class="check-box"></div>
+          <span class="check-text">${item}</span>
+        </div>
+      `;
+    });
+    html += '</div></div>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+
+  // Phase toggle
+  container.querySelectorAll('.phase-header').forEach(h => {
+    h.addEventListener('click', () => {
+      h.closest('.checklist-phase').classList.toggle('open');
+    });
+  });
+
+  // Check items
+  container.querySelectorAll('.check-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const key = el.dataset.key;
+      const post = posts.find(p => p.id === editingId);
+      if (!post) return;
+      if (!post.checks) post.checks = {};
+      post.checks[key] = !post.checks[key];
+      el.classList.toggle('checked', post.checks[key]);
+      save();
+      renderPosts(selectedDate || undefined);
+      renderStats();
+
+      // Re-render phase count
+      const phaseEl = el.closest('.checklist-phase');
+      const pi = phaseEl.dataset.phase;
+      const phaseItems = phaseEl.querySelectorAll('.check-item');
+      const doneCount = [...phaseItems].filter(i => i.classList.contains('checked')).length;
+      phaseEl.querySelector('.phase-count').textContent = `${doneCount}/${phaseItems.length}`;
+    });
+  });
+}
+
+// ===== OPEN DETAIL =====
+function openDetail(id) {
+  const post = posts.find(p => p.id === id);
+  if (!post) return;
+  editingId = id;
+
+  document.getElementById('detail-title').textContent = post.title || 'Sem título';
+  document.getElementById('d-title').value = post.title || '';
+  document.getElementById('d-date').value = post.date || '';
+  document.getElementById('d-status').value = post.status || 'ideia';
+  document.getElementById('d-notes').value = post.notes || '';
+
+  // Reset tabs
+  document.querySelectorAll('.detail-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('[data-tab="checklist"]').classList.add('active');
+  document.getElementById('tab-checklist').classList.add('active');
+
+  renderChecklist(post);
+  openModal('modal-detail');
+}
+
+// ===== MODAL UTILS =====
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== EVENTS =====
+function bindEvents() {
+  // Month nav
+  document.getElementById('prev-month').addEventListener('click', () => {
+    currentMonth--;
+    if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+    renderCalendar();
+  });
+  document.getElementById('next-month').addEventListener('click', () => {
+    currentMonth++;
+    if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+    renderCalendar();
+  });
+
+  // New modal
+  document.getElementById('btn-new').addEventListener('click', () => {
+    editingId = null;
+    selectedPlatform = null;
+    document.querySelectorAll('.plat-opt').forEach(o => o.className = 'plat-opt');
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-date').value = selectedDate || dateStr(new Date());
+    document.getElementById('f-status').value = 'ideia';
+    document.getElementById('f-notes').value = '';
+    document.getElementById('modal-new-title').textContent = 'Novo Conteúdo';
+    openModal('modal-new');
+  });
+  document.getElementById('btn-cancel-new').addEventListener('click', () => closeModal('modal-new'));
+  document.getElementById('modal-new').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal('modal-new'); });
+
+  // Platform select
+  document.querySelectorAll('.plat-opt').forEach(o => {
+    o.addEventListener('click', () => {
+      document.querySelectorAll('.plat-opt').forEach(x => x.className = 'plat-opt');
+      const plat = o.dataset.plat;
+      o.classList.add(`sel-${plat}`);
+      selectedPlatform = plat;
+    });
+  });
+
+  // Save new
+  document.getElementById('btn-save-new').addEventListener('click', () => {
+    const title = document.getElementById('f-title').value.trim();
+    if (!title) { showToast('⚠️ Adicione um título'); return; }
+    if (!selectedPlatform) { showToast('⚠️ Selecione uma plataforma'); return; }
+    const post = {
+      id: Date.now().toString(),
+      title,
+      platform: selectedPlatform,
+      date: document.getElementById('f-date').value,
+      status: document.getElementById('f-status').value,
+      notes: document.getElementById('f-notes').value,
+      checks: {},
+      createdAt: new Date().toISOString()
+    };
+    posts.unshift(post);
+    save();
+    renderCalendar();
+    renderStats();
+    renderPosts(selectedDate || undefined);
+    closeModal('modal-new');
+    showToast('✅ Conteúdo criado!');
+  });
+
+  // Detail modal close
+  document.getElementById('btn-cancel-detail').addEventListener('click', () => closeModal('modal-detail'));
+  document.getElementById('modal-detail').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal('modal-detail'); });
+
+  // Save detail
+  document.getElementById('btn-save-detail').addEventListener('click', () => {
+    const post = posts.find(p => p.id === editingId);
+    if (!post) return;
+    post.title = document.getElementById('d-title').value;
+    post.date = document.getElementById('d-date').value;
+    post.status = document.getElementById('d-status').value;
+    post.notes = document.getElementById('d-notes').value;
+    document.getElementById('detail-title').textContent = post.title || 'Sem título';
+    save();
+    renderCalendar();
+    renderStats();
+    renderPosts(selectedDate || undefined);
+    closeModal('modal-detail');
+    showToast('✅ Salvo!');
+  });
+
+  // Delete
+  document.getElementById('btn-delete').addEventListener('click', () => {
+    if (!confirm('Excluir este conteúdo?')) return;
+    posts = posts.filter(p => p.id !== editingId);
+    save();
+    renderCalendar();
+    renderStats();
+    renderPosts(selectedDate || undefined);
+    closeModal('modal-detail');
+    showToast('🗑️ Excluído');
+  });
+
+  // Tabs
+  document.querySelectorAll('.detail-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.detail-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // Filters
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      selectedDate = null;
+      document.getElementById('posts-section-title').textContent = 'Todos os conteúdos';
+      renderCalendar();
+      renderPosts();
+    });
+  });
+
+  // Click outside calendar clears selection
+  document.getElementById('posts-section-title');
+}
+
+// ===== SERVICE WORKER =====
+function registerSW() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+init();
+</script>
+</body>
+</html>
